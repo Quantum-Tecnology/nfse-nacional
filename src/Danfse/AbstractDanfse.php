@@ -312,7 +312,7 @@ abstract class AbstractDanfse extends DaCommon
             'ambiente_gerador' => $infNfse['ambGer'] ?? '',
             'tipo_ambiente' => $dps['tpAmb'] ?? $infNfse['ambGer'] ?? 2,
             'tipo_emitente' => $dps['tpEmit'] ?? '1',
-            'finalidade' => $dps['IBSCBS']['finNFSe'] ?? '0',
+            'finalidade' => $dps['finNFSe'] ?? $dps['IBSCBS']['finNFSe'] ?? '0',
 
             // Substituição (nota 7): a chave da nota substituída vai para as
             // informações complementares; a da substituta marca esta como
@@ -546,7 +546,8 @@ abstract class AbstractDanfse extends DaCommon
         // do grupo IBSCBS do DPS (é o adquirente para fins de IBS/CBS) e NÃO é
         // necessariamente o tomador do serviço: por isso ganha bloco separado no
         // modelo oficial. Repare que não há IM aqui, ao contrário dos demais.
-        $dest       = $dps['IBSCBS']['dest'] ?? [];
+        // No leiaute 1.02 o grupo subiu para a raiz de infDPS.
+        $dest       = $dps['dest'] ?? $dps['IBSCBS']['dest'] ?? [];
         $endDest    = $dest['end'] ?? [];
         $endNacDest = $endDest['endNac'] ?? $endDest['endExt'] ?? $endDest;
 
@@ -606,7 +607,9 @@ abstract class AbstractDanfse extends DaCommon
 
         // Lado DPS: o que foi declarado (CST/cClassTrib/indicador de operação).
         $dpsIbsCbs = $dps['IBSCBS'] ?? [];
-        $gIBSCBS   = $dpsIbsCbs['valores']['trib']['gIBSCBS'] ?? [];
+        // CST e cClassTrib: filhos de gIBSCBS no leiaute 1.01, de trib no 1.02.
+        $tribIbsCbs = $dpsIbsCbs['valores']['trib'] ?? [];
+        $gIBSCBS    = $tribIbsCbs['gIBSCBS'] ?? [];
 
         $this->ibsCbs = [
             'presente' => [] !== $grupo,
@@ -614,8 +617,8 @@ abstract class AbstractDanfse extends DaCommon
                 $grupo['cLocalidadeIncid'] ?? '',
                 $grupo['xLocalidadeIncid'] ?? ''
             ),
-            'cst' => $gIBSCBS['CST'] ?? '',
-            'classificacao_tributaria' => $gIBSCBS['cClassTrib'] ?? '',
+            'cst' => $tribIbsCbs['CST'] ?? $gIBSCBS['CST'] ?? '',
+            'classificacao_tributaria' => $tribIbsCbs['cClassTrib'] ?? $gIBSCBS['cClassTrib'] ?? '',
             'base_calculo' => (float)($valores['vBC'] ?? 0),
             'aliquota_ibs_uf' => (float)($valores['uf']['pIBSUF'] ?? 0),
             'aliquota_ibs_mun' => (float)($valores['mun']['pIBSMun'] ?? 0),

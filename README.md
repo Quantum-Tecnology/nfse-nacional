@@ -19,7 +19,7 @@ No DPS você **apenas declara a situação tributária** — `CST` e `cClassTrib
 
 ```php
 $std->infDPS->IBSCBS = (object) [
-    'finNFSe'  => '0',        // 0 = regular (único valor aceito no schema v1.01)
+    'finNFSe'  => '0',        // 0 = regular (único valor aceito nos schemas v1.01 e v1.02)
     'indFinal' => '0',        // 0 = não é consumidor final
     'cIndOp'   => '030101',   // 6 dígitos (tabela oficial)
     'indDest'  => '0',        // 0 = tomador é o destinatário
@@ -40,7 +40,7 @@ Grupos opcionais suportados: `tpOper`, `gRefNFSe` (até 99 chaves), `tpEnteGov`,
 
 #### 📅 Calendário — o que já vale e o que vem
 
-Situação em **13/10/2026**. Os itens com ⏳ ainda não estão em vigor.
+Situação em **24/12/2026**. Os itens com ⏳ ainda não estão em vigor.
 
 | Data | O que muda | Impacto em quem emite | Fonte |
 |---|---|---|---|
@@ -54,14 +54,25 @@ Situação em **13/10/2026**. Os itens com ⏳ ainda não estão em vigor.
 | ⏳ **01/01/2027** | `<IBSCBS>` obrigatório **também para o Simples Nacional** (até lá, dispensado) | Emissores do Simples precisam preencher o grupo | Ato Conjunto RFB/CGIBS nº 4 · Anexo VI |
 | ⏳ **01/01/2027** | IBS/CBS cobrados **"por fora"**: `vTotNF = vLiq + vCBS + vIBSTot` (em 2026 é só `vLiq`) | Muda o valor total da nota — atenção a conciliação e integrações | Anexo VI v1.04.01 |
 | ⏳ **01/01/2027** | PIS/COFINS saem da base do IBS/CBS: `vBC` deixa de subtrair `vPIS`/`vCOFINS` | Base de cálculo aumenta | Anexo VI v1.04.01 |
-| ⏳ **a definir** | Leiaute da **NT 009** (notas de ajuste, Simples Nacional, `gPgtoVinc`…) | A NT diz que o cronograma "será publicado no portal". Até 13/10 não saiu | NT 009 v1.01 |
+| ✅ **08/12/2026** | Leiaute **1.02** (NT 009). A homologação só aceita 1.02; em produção ele tem endereços v2 próprios | Em homologação use `$std->version = '1.02'`, ver [Leiaute 1.02](#-leiaute-102-nt-009) | [Portal da NFS-e](https://www.gov.br/nfse/pt-br/noticias/releases-1-2-e-3-em-producao) |
+| ⏳ **a definir** | Fim do leiaute 1.01 em produção | Os endereços atuais seguem aceitando 1.01 na transição; a data sairá em NT | [Portal da NFS-e](https://www.gov.br/nfse/pt-br/noticias/releases-1-2-e-3-em-producao) |
 | ⏳ **até 2032** | Transição da EC 132/2023 | Convivência dos dois regimes | EC 132/2023 |
 
 > ⚠️ **As datas da Reforma já mudaram mais de uma vez.** A obrigatoriedade do `<IBSCBS>` era 01/08/2026 e foi para 01/10/2026 com a NT 009 v1.01 e o Ato Conjunto nº 4. Confirme sempre no [portal da NFS-e](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica).
 
+#### 🆕 Leiaute 1.02 (NT 009)
+
+O padrão é o 1.01. Para emitir no 1.02, informe a versão; o resto do payload é o mesmo:
+
+```php
+$std->version = '1.02';
+```
+
+O pacote reposiciona `finNFSe`, `indDest`, `dest`, `CST`, `cClassTrib` e `xDescServ`. Dois casos exigem mudança no payload: `comExt` usa `nFatura`/`vFatura`, `nDUIMP` e `nDUE` no lugar de `vServMoeda`, `nDI` e `nRE`; e `gReeRepRes` e `imovel` no formato antigo são recusados com `InvalidArgumentException`.
+
 #### 🔭 Previsto no leiaute v1.04, ainda não implementado
 
-Estes campos estão no Anexo VI v1.04.01, que consolida as NT 005, 007 e 009, mas **não** nos XSDs oficiais publicados (nem no de produção, nem no de produção restrita de 27/07/2026). Entram no pacote quando o schema sair: implementar só pelo PDF da NT é chute, e o leiaute ainda muda (a NT 009 tem regras "tachadas, em evolução").
+A lista vem do Anexo VI v1.04.01, que consolida as NT 005, 007 e 009. `vAjusteBC`, `bensMoveis` e o grupo de condomínios já têm XSD no leiaute 1.02, mas o pacote ainda não os gera. Os demais entram quando o schema sair: implementar só pelo PDF da NT é chute, e o leiaute ainda muda (a NT 009 tem regras "tachadas, em evolução").
 
 | Campo / grupo | Para quê | NT |
 |---|---|---|
@@ -76,7 +87,7 @@ Estes campos estão no Anexo VI v1.04.01, que consolida as NT 005, 007 e 009, ma
 | `vAjusteBCIBSCBSComExt` e o grupo `comExt` | operações com o exterior | 009 (2.12–2.13) |
 | grupo de condomínios | operações de condomínio | 009 (2.15) |
 
-Pontos que **mudam estrutura** e por isso aguardam os novos schemas: `finNFSe` sai de `IBSCBS/finNFSe` e vai para `infDPS/finNFSe` (`0` regular, `1` crédito, `2` débito); `indDest`/`dest` sobem para `infDPS` (2.11); `CST`/`cClassTrib` são reposicionados (2.16); `indFinal` é reinserido (2.5); e o grupo `imovel` é redesenhado em `cMun` + `gLocacao` + `gUnidImob` (2.6). O `verCalcIBSCBS` (2.9) só aparece na NFS-e devolvida, não no DPS.
+O `verCalcIBSCBS` (2.9) só aparece na NFS-e devolvida, não no DPS.
 
 ### 📋 Conformidade com as Notas Técnicas
 
@@ -86,7 +97,7 @@ Pontos que **mudam estrutura** e por isso aguardam os novos schemas: `finNFSe` s
 | **005** | v1.1 · 19/11/2025 | Evoluções do leiaute RTC | ⏳ Consolidada no v1.04; aguarda XSD |
 | **007** | v1.0 · 07/02/2026 | Novos códigos de `tpRetPisCofins`, PIS/COFINS fora da base | 🟡 Códigos aceitos (XSD v1.01); `indZFMALC` aguarda XSD |
 | **008** | v1.02 · 14/07/2026 | DANFSe v2.0 e suspensão da API do ADN | ✅ Layout v2.0 padrão desde a 3.4 |
-| **009** | v1.01 · 11/09/2026 | CNPJ alfanumérico, notas de ajuste, Simples, `gPgtoVinc`… | 🟡 CNPJ alfanumérico na 3.5.0; o resto aguarda XSD e cronograma |
+| **009** | v1.02 · 23/10/2026 | CNPJ alfanumérico, notas de ajuste, Simples, `gPgtoVinc`… | 🟡 CNPJ alfanumérico na 3.5.0; leiaute 1.02 na 3.6.0, com limitações |
 | **010** | v1.00 · 11/09/2026 | NFS-e Via e evento de manifestação do adquirente | ➖ Fora do escopo (NFS-e Via) |
 
 As NT 001 a 003 foram consolidadas pelas seguintes, e a NT 006 trata só da NFS-e Via.
@@ -250,7 +261,7 @@ composer install
 composer test          # ou: vendor/bin/phpunit
 ```
 
-A suíte valida o XML gerado contra os **XSDs oficiais v1.01** (`storage/schemes/`) e inclui um teste de paridade com uma NFS-e real autorizada pelo Ambiente Nacional (fixture anonimizada em `tests/Fixtures/`).
+A suíte valida o XML gerado contra os **XSDs oficiais v1.01 e v1.02** (`storage/schemes/`) e inclui um teste de paridade com uma NFS-e real autorizada pelo Ambiente Nacional (fixture anonimizada em `tests/Fixtures/`).
 
 ## Serviços implementados
 

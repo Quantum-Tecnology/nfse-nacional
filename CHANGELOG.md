@@ -8,6 +8,26 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 > **Nota sobre o histórico.** Este arquivo começa na `3.3.0`. As versões anteriores (24 tags, de `1.0.0` a `3.2.4`) não tinham changelog escrito e não serão reconstruídas a partir do log do Git.
 
+## [3.6.0] — 2026-12-24
+
+### ⚠️ Requer atenção
+
+- **A homologação (produção restrita) só aceita o leiaute 1.02 desde 08/12/2026.** Com 1.01 a resposta é E1235 (`The value '1.01' of attribute 'versao' is invalid`). Informe `$std->version = '1.02'` ao emitir em homologação. **O padrão do pacote continua 1.01**, que os endereços atuais de produção seguem aceitando no período de transição; a data de desligamento ainda não foi divulgada ([aviso oficial](https://www.gov.br/nfse/pt-br/noticias/releases-1-2-e-3-em-producao)).
+
+### Adicionado
+
+- **Leiaute 1.02 da DPS e do pedido de evento (NT SE/CGNFS-e nº 009)**, com os XSDs oficiais de 08/12/2026 em `storage/schemes/1.02/`. O payload é o mesmo do 1.01; com `$std->version = '1.02'` o pacote reposiciona os campos:
+  - `finNFSe`, `indDest` e `dest` saem de `IBSCBS` e vão para `infDPS`;
+  - `CST` e `cClassTrib` vão para `IBSCBS/valores/trib`, e `gIBSCBS` só sai quando há `cCredPres`, `gTribRegular` ou `gDif`;
+  - `xDescServ` passa a ser o último campo de `cServ`;
+  - `comExt` perde `vServMoeda` e ganha `nFatura`, `vFatura`, `nDUIMP`, `nDUE` e `nContCambio`; `atvEvento` ganha `cMun`.
+- **DANFSe** lê finalidade, destinatário, CST e cClassTrib nos dois leiautes.
+
+### Limitações do 1.02
+
+- `gReeRepRes`, `imovel`, `nDI` e `nRE` no formato 1.01 lançam `InvalidArgumentException`: o leiaute novo os trocou por grupos sem equivalência direta, e descartá-los em silêncio mudaria a nota. `vAjusteBC`, o novo `imovel`, `bensMoveis` e `condominios` ainda não são gerados.
+- Os endereços v2 de produção, que só aceitam 1.02, ainda não são usados pelo pacote.
+
 ## [3.5.0] — 2026-10-13
 
 ### ⚠️ Requer atenção
